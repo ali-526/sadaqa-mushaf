@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>صدقة جارية — المصحف</title>
+  <style>
+    :root{--accent:#0b74de;--bg:#f7fbff}
+    body{font-family: "Segoe UI", Tahoma, Arial, sans-serif;background:var(--bg);margin:0;padding:16px;color:#111}
+    .card{max-width:880px;margin:12px auto;padding:18px;border-radius:12px;background:#fff;box-shadow:0 6px 18px rgba(15,30,60,.08)}
+    h1{font-size:20px;margin:0 0 8px}
+    p.lead{margin:6px 0 18px;color:#333}
+    label{display:block;margin-top:10px;font-weight:600}
+    input[type=text],select{width:100%;padding:10px;border-radius:8px;border:1px solid #dde7f2;margin-top:6px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .col{flex:1 1 240px}
+    .controls{display:flex;gap:8px;margin-top:12px}
+    button{background:var(--accent);color:#fff;border:0;padding:10px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(11,116,222,.12)}
+    .qr{width:140px;height:140px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;border:1px solid #efefef}
+    iframe{width:100%;height:520px;border-radius:8px;border:1px solid #e6eef8}
+    .share{display:flex;gap:8px;flex-wrap:wrap}
+    .small{font-size:13px;color:#666}
+    footer{margin-top:12px;font-size:13px;color:#666}
+    @media(max-width:640px){iframe{height:420px}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>صدقة جارية — المصحف</h1>
+    <p class="lead">انشر هذا الرابط بنية: <strong>«صدقة جارية عن»</strong> — اكتب الاسم/النية في الخانة ثم شارك.
+    </p>
+
+    <label for="intent">النية / اسم الواقف (قابل للتعديل)</label>
+    <input id="intent" type="text" value="صدقة جارية على روح فقيد الشباب / بلال محمد على" />
+
+    <div class="row" style="align-items:center;margin-top:10px">
+      <div class="col">
+        <label for="sura">فتح المصحف على (رقم السورة أو اترك فارغ لصفحة البداية)</label>
+        <input id="sura" type="text" placeholder="مثال: 1 للفاتحة أو 2 للبقرة" />
+        <div class="controls">
+          <button id="openQuran">فتح في Quran.com</button>
+          <button id="embedSura" class="ghost">تضمين السورة بالداخل</button>
+          <button id="copyLink" class="ghost">نسخ الرابط</button>
+        </div>
+        <p class="small">يمكن لأي شخص فتح الصفحة ومتابعة التلاوات — كل قراءة تعتبر صدقة جارية إن نويت بها.</p>
+
+        <div style="margin-top:12px">
+          <label>مشاركة سريعة</label>
+          <div class="share">
+            <button id="shareWhats">مشاركة عبر WhatsApp</button>
+            <button id="shareFace">مشاركة عبر Facebook</button>
+            <button id="shareLink" class="ghost">نسخ رابط للمشاركة</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="width:160px;text-align:center">
+        <label>كود QR للرابط</label>
+        <div class="qr" id="qrWrap">
+          <img id="qrImg" alt="QR" src="" style="max-width:96%;max-height:96%" />
+        </div>
+        <p class="small" style="margin-top:8px">امسح بالهاتف ليفتح الصفحة مباشرة.</p>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid #f0f4fa;margin:16px 0" />
+
+    <label>المصحف (مضمّن — يفتح Quran.com داخل الإطار)</label>
+    <iframe id="quranFrame" src="https://quran.com" title="Mushaf iframe"></iframe>
+
+    <footer>
+      <div class="small">ملاحظة: إذا رفعت الملف على استضافة (GitHub Pages أو أي سيرفر) سيعمل الرابط والمشاركة وQR بشكل أفضل.
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // Helpers
+    const intent = document.getElementById('intent');
+    const sura = document.getElementById('sura');
+    const qrImg = document.getElementById('qrImg');
+    const quranFrame = document.getElementById('quranFrame');
+
+    // Build shareable URL including intent (as query param)
+    function buildShareUrl(){
+      const base = location.href.split('#')[0].split('?')[0];
+      const params = new URLSearchParams();
+      if(intent.value.trim()) params.set('intent', intent.value.trim());
+      if(sura.value.trim()) params.set('sura', sura.value.trim());
+      return base + (params.toString()?('?'+params.toString()):'');
+    }
+
+    function updateQR(){
+      const url = buildShareUrl();
+      // Google Chart API - public QR generator
+      const qrSrc = 'https://chart.googleapis.com/chart?chs=200x200&cht=qr&chl=' + encodeURIComponent(url);
+      qrImg.src = qrSrc;
+    }
+
+    // Open Quran.com on a specific sura
+    document.getElementById('openQuran').addEventListener('click', ()=>{
+      const s = sura.value.trim();
+      const target = s? `https://quran.com/${s}` : 'https://quran.com';
+      window.open(target, '_blank');
+    });
+
+    // Embed sura inside iframe by setting source to quran.com with sura
+    document.getElementById('embedSura').addEventListener('click', ()=>{
+      const s = sura.value.trim();
+      quranFrame.src = s? `https://quran.com/${s}` : 'https://quran.com';
+      updateQR();
+    });
+
+    // Copy link to clipboard
+    function copyText(t){
+      navigator.clipboard.writeText(t).then(()=>{
+        alert('تم نسخ الرابط!');
+      },()=>{alert('فشل النسخ — حاول يدوياً')});
+    }
+    document.getElementById('copyLink').addEventListener('click', ()=> copyText(buildShareUrl()));
+    document.getElementById('shareLink').addEventListener('click', ()=> copyText(buildShareUrl()));
+
+    // WhatsApp & Facebook share
+    document.getElementById('shareWhats').addEventListener('click', ()=>{
+      const text = encodeURIComponent((intent.value?intent.value+' - ':'') + buildShareUrl());
+      const wa = `https://wa.me/?text=${text}`;
+      window.open(wa,'_blank');
+    });
+    document.getElementById('shareFace').addEventListener('click', ()=>{
+      const u = encodeURIComponent(buildShareUrl());
+      const fb = `https://www.facebook.com/sharer/sharer.php?u=${u}`;
+      window.open(fb,'_blank');
+    });
+
+    // Initialize from URL params (so link keeps the intent)
+    function initFromParams(){
+      const params = new URLSearchParams(location.search);
+      if(params.get('intent')) intent.value = params.get('intent');
+      if(params.get('sura')){
+        sura.value = params.get('sura');
+        quranFrame.src = `https://quran.com/${params.get('sura')}`;
+      }
+      updateQR();
+    }
+    initFromParams();
+
+    // update qr when typing
+    intent.addEventListener('input', updateQR);
+    sura.addEventListener('input', updateQR);
+
+  </script>
+</body>
+</html>
